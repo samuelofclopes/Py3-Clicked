@@ -21,8 +21,9 @@ class AutoClickerGUI(tk.Tk):
         super().__init__()
         self.title("PY3-CLICKED")
         self.resizable(False, False)
-        self.geometry("240x260")
+        self.geometry("240x270")
         self._set_icon()
+        self._theme = -1 # -1 because its called in innit, turning it into 0, (The first theme)
         self.core = AutoClickerCore(on_state_change=self._on_core_state_change)
 
         self.interval_var = tk.StringVar(value=str(self.core.interval))
@@ -30,7 +31,7 @@ class AutoClickerGUI(tk.Tk):
         self.click_type_var = tk.StringVar(value=self.core.click_type)
 
         self._build_ui()
-
+        self._toggle_theme()
         self.interval_var.trace_add("write", self._sync_config)
         self.button_var.trace_add("write", self._sync_config)
         self.click_type_var.trace_add("write", self._sync_config)
@@ -72,23 +73,21 @@ class AutoClickerGUI(tk.Tk):
         ).grid(row=3, column=1, sticky="w", **pad)
 
         ttk.Label(frame, text="Hotkey:").grid(row=4, column=0, sticky="w", **pad)
-        self.hotkey_button = ttk.Button(
-            frame, width=12, command=self._start_hotkey_capture
-        )
+
+
+        self.toggle_theme_button = ttk.Button(frame, text="Light", command=self._toggle_theme)
+        self.toggle_theme_button.grid(row=0, column=0)
+
+        self.hotkey_button = ttk.Button(frame, width=12, command=self._start_hotkey_capture)
         self.hotkey_button.grid(row=4, column=1, sticky="w", **pad)
 
-        self.status_label = ttk.Label(
-            frame, text="Status: STOPPED", foreground="red",
-            font=("Segoe UI", 11, "bold")
-        )
+        self.status_label = ttk.Label(frame, text="Status: STOPPED", foreground="red", font=("Segoe UI", 11, "bold"))
         self.status_label.grid(row=5, column=0, columnspan=2, pady=(15, 5))
 
         self.toggle_button = ttk.Button(frame, command=self.core.toggle)
         self.toggle_button.grid(row=6, column=0, columnspan=2, pady=(5, 0))
 
-        self.hint_label = ttk.Label(
-            frame, font=("Segoe UI", 8), foreground="gray"
-        )
+        self.hint_label = ttk.Label(frame, font=("Segoe UI", 8), foreground="gray")
         self.hint_label.grid(row=7, column=0, columnspan=2, pady=(10, 0))
 
         self._refresh_texts()
@@ -99,7 +98,7 @@ class AutoClickerGUI(tk.Tk):
     def _update_status(self, running):
         if running:
             self.status_label.config(text="Status: CLICKING", foreground="green")
-            self.toggle_button.config(state="disabled")
+            self.toggle_button.confpassig(state="disabled")
             self.after(400, lambda: self.toggle_button.config(state="normal"))
         else:
             self.status_label.config(text="Status: STOPPED", foreground="red")
@@ -139,3 +138,75 @@ class AutoClickerGUI(tk.Tk):
                 self.core.configure(**{name: getter()})
             except (tk.TclError, ValueError):
                 pass
+    
+    def _toggle_theme(self):
+        WHITE_THEME = {
+            "name": "White",
+            "background": "#ffffff",
+            "foreground": "#000000",
+            "button_bg": "#e0e0e0",
+            "select_bg": "#cce0ff",
+            "select_fg": "#000000",
+            "field_bg": "#ffffff",
+            "bordercolor": "#cccccc",
+            "lightcolor": "#cccccc",
+            "darkcolor": "#cccccc",
+        }
+
+        BLACK_THEME = {
+            "name": "Black",
+            "background": "#2b2b2b",
+            "foreground": "#e0e0e0",
+            "button_bg": "#3c3c3c",
+            "select_bg": "#4a6a8a",
+            "select_fg": "#ffffff",
+            "field_bg": "#1e1e1e",
+            "bordercolor": "#444444",
+            "lightcolor": "#444444",
+            "darkcolor": "#444444",
+        }
+
+        RED_THEME = {
+            "name": "Red",
+            "background": "#8b0000",
+            "foreground": "#ffffff",
+            "button_bg": "#a02020",
+            "select_bg": "#5c0000",
+            "select_fg": "#ffffff",
+            "field_bg": "#6b0000",
+            "bordercolor": "#5c0000",
+            "lightcolor": "#5c0000",
+            "darkcolor": "#5c0000",
+        }   
+
+
+        self._themes = [WHITE_THEME, BLACK_THEME, RED_THEME]
+        self._theme = (self._theme + 1) % len(self._themes)
+        t = self._themes[self._theme]
+
+        style = ttk.Style(self)
+        style.configure(".",
+            background=t["background"],
+            foreground=t["foreground"],
+            bordercolor=t["bordercolor"],
+            lightcolor=t["lightcolor"],
+            darkcolor=t["darkcolor"],
+        )
+        style.configure("TButton",
+            background=t["button_bg"],
+            bordercolor=t["bordercolor"],
+            lightcolor=t["lightcolor"],
+            darkcolor=t["darkcolor"],
+            relief="solid",       # or "raised", "flat", etc.
+        )
+        style.configure("TEntry",
+            fieldbackground=t["field_bg"],
+            foreground=t["foreground"],
+            bordercolor=t["bordercolor"],
+            lightcolor=t["lightcolor"],
+            darkcolor=t["darkcolor"],
+        )   
+
+        self.configure(bg=t["background"])
+        self.toggle_theme_button.config(text=f"{t["name"]}")
+        
