@@ -58,7 +58,7 @@ python3 install.py --uninstall --purge    # remove everything, settings included
 
 ```
 pip install pynput
-python3 main.pyw
+python3 main.py
 ```
 
 or, from the project folder, `python3 -m py3_clicked`.
@@ -89,7 +89,8 @@ Settings are stored as JSON and written when you close the window:
   "interval": 0.1,
   "button": "left",
   "click_type": "single",
-  "hotkey": "f6"
+  "hotkey": "f6",
+  "theme": 1
 }
 ```
 
@@ -106,7 +107,7 @@ Py3-Clicked/
 │   └── __main__.py    # entry point for `python -m py3_clicked`
 ├── assets/            # application icon (.png / .ico)
 ├── install.py         # cross-platform installer
-├── main.pyw           # run straight from the project folder
+├── main.py            # run straight from the project folder
 └── LICENSE
 ```
 
