@@ -9,7 +9,7 @@ from pynput.mouse import Button, Controller
 
 from .paths import settings_file
 
-DEFAULTS = {"interval": 0.1, "button": "left", "click_type": "single", "hotkey": "f6"}
+DEFAULTS = {"interval": 0.1, "button": "left", "click_type": "single", "hotkey": "f6", "theme": 0}
 
 
 def key_to_str(key):
@@ -24,6 +24,8 @@ def key_to_str(key):
 def valid_hotkey(name):
     return isinstance(name, str) and (name in Key.__members__ or len(name) == 1)
 
+def valid_theme(theme):
+    return isinstance(theme, int) and not isinstance(theme, bool) and theme >= 0
 
 class AutoClickerCore:
     """Manages the state and execution of the automatic clicks."""
@@ -40,6 +42,7 @@ class AutoClickerCore:
         self.button = DEFAULTS["button"]
         self.click_type = DEFAULTS["click_type"]
         self.hotkey = DEFAULTS["hotkey"]
+        self.theme = DEFAULTS["theme"]  # only a number, the colors live in ui.py
 
         self._capture_callback = None
         self._lock = threading.RLock()
@@ -58,7 +61,7 @@ class AutoClickerCore:
 
     # ---------- configuration ----------
 
-    def configure(self, interval=None, button=None, click_type=None, hotkey=None):
+    def configure(self, interval: float=None, button: str=None, click_type: str=None, hotkey: str=None, theme: int=None):
         """Update the click settings. Raises ValueError if invalid."""
         if interval is not None:
             if (
@@ -81,6 +84,10 @@ class AutoClickerCore:
             if not valid_hotkey(hotkey):
                 raise ValueError(f"invalid key: {hotkey!r}")
             self.hotkey = hotkey
+        if theme is not None:
+            if not valid_theme(theme):
+                raise ValueError("theme must be a whole number, 0 or greater")
+            self.theme = theme
 
     def capture_hotkey(self, callback):
         """The next key pressed becomes the hotkey (Esc cancels).
@@ -179,6 +186,7 @@ class AutoClickerCore:
             "button": self.button,
             "click_type": self.click_type,
             "hotkey": self.hotkey,
+            "theme": self.theme
         }
         try:
             path.parent.mkdir(parents=True, exist_ok=True)

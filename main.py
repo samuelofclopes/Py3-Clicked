@@ -1,4 +1,4 @@
-"""Arranque a partir da pasta do projeto (sem instalar): python main.pyw"""
+"""Arranque a partir da pasta do projeto (sem instalar): python main.py"""
 from py3_clicked.__main__ import main
 
 if __name__ == "__main__":

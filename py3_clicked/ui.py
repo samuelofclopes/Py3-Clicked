@@ -9,6 +9,24 @@ ASSETS = Path(__file__).resolve().parent.parent / "assets"
 ICON_PNG = ASSETS / "icon.png"
 ICON_ICO = ASSETS / "icon.ico"
 
+THEMES = [ # I use dict() here because its easier to read in my opinion.
+
+    # Light theme
+    dict(name="Light", bg="#ffffff", surface="#e8e8e8", hover="#d6d6d6",
+        field="#ffffff", fg="#000000", muted="#666666", border="#bbbbbb",
+        accent="#cce0ff", running="#137a13", stopped="#c00000"),
+        
+    # Black theme
+    dict(name="Black", bg="#2b2b2b", surface="#3c3c3c", hover="#4a4a4a",
+        field="#1e1e1e", fg="#e0e0e0", muted="#9a9a9a", border="#555555",
+        accent="#4a6a8a", running="#5fd75f", stopped="#ff6b6b"),
+
+    # Red theme
+    dict(name="Red", bg="#8b0000", surface="#a02020", hover="#b83030",
+        field="#6b0000", fg="#ffffff", muted="#f0b8b8", border="#d06060",
+        accent="#c04040", running="#8dff8d", stopped="#ffd0d0"),
+]
+
 
 class AutoClickerGUI(tk.Tk):
     def __init__(self):
@@ -21,9 +39,7 @@ class AutoClickerGUI(tk.Tk):
         super().__init__()
         self.title("PY3-CLICKED")
         self.resizable(False, False)
-        self.geometry("240x270")
         self._set_icon()
-        self._theme = -1 # -1 because its called in innit, turning it into 0, (The first theme)
         self.core = AutoClickerCore(on_state_change=self._on_core_state_change)
 
         self.interval_var = tk.StringVar(value=str(self.core.interval))
@@ -31,7 +47,7 @@ class AutoClickerGUI(tk.Tk):
         self.click_type_var = tk.StringVar(value=self.core.click_type)
 
         self._build_ui()
-        self._toggle_theme()
+        self._apply_theme()  # shows the saved theme
         self.interval_var.trace_add("write", self._sync_config)
         self.button_var.trace_add("write", self._sync_config)
         self.click_type_var.trace_add("write", self._sync_config)
@@ -98,7 +114,7 @@ class AutoClickerGUI(tk.Tk):
     def _update_status(self, running):
         if running:
             self.status_label.config(text="Status: CLICKING", foreground="green")
-            self.toggle_button.confpassig(state="disabled")
+            self.toggle_button.config(state="disabled")
             self.after(400, lambda: self.toggle_button.config(state="normal"))
         else:
             self.status_label.config(text="Status: STOPPED", foreground="red")
@@ -140,73 +156,42 @@ class AutoClickerGUI(tk.Tk):
                 pass
     
     def _toggle_theme(self):
-        WHITE_THEME = {
-            "name": "White",
-            "background": "#ffffff",
-            "foreground": "#000000",
-            "button_bg": "#e0e0e0",
-            "select_bg": "#cce0ff",
-            "select_fg": "#000000",
-            "field_bg": "#ffffff",
-            "bordercolor": "#cccccc",
-            "lightcolor": "#cccccc",
-            "darkcolor": "#cccccc",
-        }
+        """Button click: go to the next theme, show it and save it."""
+        next_theme = (self.core.theme + 1) % len(THEMES)
+        self.core.configure(theme=next_theme)
+        self._apply_theme()
+        self.core._save_settings()
 
-        BLACK_THEME = {
-            "name": "Black",
-            "background": "#2b2b2b",
-            "foreground": "#e0e0e0",
-            "button_bg": "#3c3c3c",
-            "select_bg": "#4a6a8a",
-            "select_fg": "#ffffff",
-            "field_bg": "#1e1e1e",
-            "bordercolor": "#444444",
-            "lightcolor": "#444444",
-            "darkcolor": "#444444",
-        }
-
-        RED_THEME = {
-            "name": "Red",
-            "background": "#8b0000",
-            "foreground": "#ffffff",
-            "button_bg": "#a02020",
-            "select_bg": "#5c0000",
-            "select_fg": "#ffffff",
-            "field_bg": "#6b0000",
-            "bordercolor": "#5c0000",
-            "lightcolor": "#5c0000",
-            "darkcolor": "#5c0000",
-        }   
-
-
-        self._themes = [WHITE_THEME, BLACK_THEME, RED_THEME]
-        self._theme = (self._theme + 1) % len(self._themes)
-        t = self._themes[self._theme]
+    def _apply_theme(self):
+        """Paint the window with the current theme. Changes and saves nothing."""
+        # % keeps the index valid, even if the settings file has a number too big
+        t = THEMES[self.core.theme % len(THEMES)]
 
         style = ttk.Style(self)
-        style.configure(".",
-            background=t["background"],
-            foreground=t["foreground"],
-            bordercolor=t["bordercolor"],
-            lightcolor=t["lightcolor"],
-            darkcolor=t["darkcolor"],
-        )
-        style.configure("TButton",
-            background=t["button_bg"],
-            bordercolor=t["bordercolor"],
-            lightcolor=t["lightcolor"],
-            darkcolor=t["darkcolor"],
-            relief="solid",       # or "raised", "flat", etc.
-        )
-        style.configure("TEntry",
-            fieldbackground=t["field_bg"],
-            foreground=t["foreground"],
-            bordercolor=t["bordercolor"],
-            lightcolor=t["lightcolor"],
-            darkcolor=t["darkcolor"],
-        )   
+        style.theme_use("clam")
 
-        self.configure(bg=t["background"])
-        self.toggle_theme_button.config(text=f"{t["name"]}")
-        
+        style.configure(".",
+            background=t["bg"],
+            foreground=t["fg"],
+            bordercolor=t["border"],
+            lightcolor=t["surface"],
+            darkcolor=t["surface"],
+        )
+        style.configure("TButton", background=t["surface"], relief="solid")
+        style.configure("TEntry",
+            fieldbackground=t["field"],
+            lightcolor=t["field"],
+            darkcolor=t["field"],
+        )
+
+        # hover color for buttons
+        style.map("TButton", background=[("active", t["hover"])])
+
+        # comboboxes (they are "readonly", so use that state)
+        style.map("TCombobox",
+            fieldbackground=[("readonly", t["field"])],
+            foreground=[("readonly", t["fg"])],
+        )
+
+        self.configure(bg=t["bg"])
+        self.toggle_theme_button.config(text=t["name"])
