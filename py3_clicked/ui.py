@@ -90,6 +90,8 @@ class AutoClickerGUI(tk.Tk):
 
         ttk.Label(frame, text="Hotkey:").grid(row=4, column=0, sticky="w", **pad)
 
+        self.check = ttk.Checkbutton(frame, text="Undetect", command=self.toggle_undetect)
+        self.check.grid(row=0, column=1, sticky="e")
 
         self.toggle_theme_button = ttk.Button(frame, text="Light", command=self._toggle_theme)
         self.toggle_theme_button.grid(row=0, column=0)
@@ -161,7 +163,10 @@ class AutoClickerGUI(tk.Tk):
         self.core.configure(theme=next_theme)
         self._apply_theme()
         self.core._save_settings()
-
+    
+    def toggle_undetect(self):
+        self.core.undetect = not self.core.undetect
+        
     def _apply_theme(self):
         """Paint the window with the current theme. Changes and saves nothing."""
         # % keeps the index valid, even if the settings file has a number too big
@@ -182,6 +187,18 @@ class AutoClickerGUI(tk.Tk):
             fieldbackground=t["field"],
             lightcolor=t["field"],
             darkcolor=t["field"],
+        )
+
+        # check box
+        style.configure("TCheckbutton",
+            indicatorbackground=t["field"],   # the little square
+            indicatorforeground=t["fg"],      # the check mark
+            upperbordercolor=t["border"],
+            lowerbordercolor=t["border"],
+        )
+        style.map("TCheckbutton",
+            background=[("active", t["bg"])],  # no white hover
+            indicatorbackground=[("pressed", t["hover"])],
         )
 
         # hover color for buttons

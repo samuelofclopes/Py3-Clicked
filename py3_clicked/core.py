@@ -1,6 +1,7 @@
 import json
 import math
 import sys
+import random as r
 import threading
 
 from pynput.keyboard import Key
@@ -43,6 +44,7 @@ class AutoClickerCore:
         self.click_type = DEFAULTS["click_type"]
         self.hotkey = DEFAULTS["hotkey"]
         self.theme = DEFAULTS["theme"]  # only a number, the colors live in ui.py
+        self.undetect = False
 
         self._capture_callback = None
         self._lock = threading.RLock()
@@ -162,10 +164,12 @@ class AutoClickerCore:
     def _click_loop(self, stop_event):
         try:
             while not stop_event.is_set():
+                variation = r.uniform(-(0.2 * self.interval), 0.2 * self.interval)
+
                 button = self.BUTTON_MAP[self.button]
                 count = 2 if self.click_type == "double" else 1
                 self.mouse.click(button, count)
-                stop_event.wait(self.interval)  # wakes up immediately on stop
+                stop_event.wait(self.interval if not self.undetect else self.interval + variation)  # wakes up immediately on stop
         except Exception as exc:  # e.g. Wayland without permissions
             print(f"Click error: {exc}", file=sys.stderr)
             self.stop()
